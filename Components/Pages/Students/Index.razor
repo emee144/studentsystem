@@ -1,0 +1,47 @@
+@page "/students"
+@rendermode InteractiveServer
+@inject StudentSystem.Data.ApplicationDbContext _context
+@inject NavigationManager Nav
+@using StudentSystem.Models
+@using Microsoft.EntityFrameworkCore
+
+<h3>Students</h3>
+<a class="btn btn-primary mb-3" href="/students/create">Add Student</a>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>DOB</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var student in _context.Students)
+        {
+            <tr>
+                <td>@student.FullName</td>
+                <td>@student.Email</td>
+                <td>@student.DateOfBirth.ToShortDateString()</td>
+                <td>
+                    <a class="btn btn-sm btn-warning" href="/students/edit/@student.Id">Edit</a>
+                    <button class="btn btn-sm btn-danger" @onclick="() => Delete(student.Id)">Delete</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    void Delete(int id)
+    {
+        var student = _context.Students.Find(id);
+        if (student != null)
+        {
+            _context.Students.Remove(student);
+            _context.SaveChanges();
+            StateHasChanged(); // refresh UI
+        }
+    }
+}

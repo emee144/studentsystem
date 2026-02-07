@@ -1,0 +1,249 @@
+@page "/register"
+@rendermode InteractiveServer
+
+@using StudentSystem.Models
+@using StudentSystem.Data
+@using Microsoft.EntityFrameworkCore
+@using System.Security.Cryptography
+@using Microsoft.AspNetCore.Cryptography.KeyDerivation
+
+@inject ApplicationDbContext Db
+@inject NavigationManager Navigation
+
+<style>
+    .register-container {
+        max-width: 450px;
+        margin: 80px auto;
+        padding: 40px;
+        background: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .register-title {
+        text-align: center;
+        margin-bottom: 35px;
+        color: #2c3e50;
+        font-size: 28px;
+        font-weight: 600;
+    }
+
+    .form-group {
+        margin-bottom: 24px;
+    }
+
+    .form-label {
+        display: block;
+        margin-bottom: 8px;
+        color: #34495e;
+        font-weight: 500;
+        font-size: 14px;
+    }
+
+    .form-input {
+        width: 100%;
+        padding: 12px 16px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 15px;
+        transition: all 0.3s ease;
+        box-sizing: border-box;
+    }
+
+    .form-input:focus {
+        outline: none;
+        border-color: #28a745;
+        box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.1);
+    }
+
+    .error-alert {
+        padding: 12px 16px;
+        background-color: #fee;
+        border: 1px solid #fcc;
+        border-radius: 8px;
+        color: #c33;
+        margin-bottom: 20px;
+        font-size: 14px;
+    }
+
+    .validation-message {
+        color: #dc3545;
+        font-size: 13px;
+        margin-top: 6px;
+        display: block;
+    }
+
+    .validation-summary {
+        padding: 12px 16px;
+        background-color: #fee;
+        border: 1px solid #fcc;
+        border-radius: 8px;
+        color: #c33;
+        margin-bottom: 20px;
+        font-size: 14px;
+    }
+
+    .btn-submit {
+        width: 100%;
+        padding: 14px;
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+    }
+
+    .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(40, 167, 69, 0.4);
+    }
+
+    .btn-submit:active {
+        transform: translateY(0);
+    }
+
+    .login-link {
+        text-align: center;
+        margin-top: 24px;
+        color: #6c757d;
+        font-size: 14px;
+    }
+
+    .login-link a {
+        color: #28a745;
+        text-decoration: none;
+        font-weight: 600;
+        transition: color 0.3s ease;
+    }
+
+    .login-link a:hover {
+        color: #20c997;
+        text-decoration: underline;
+    }
+
+    @@media (max-width: 576px) {
+        .register-container {
+            margin: 40px 20px;
+            padding: 30px 24px;
+        }
+
+        .register-title {
+            font-size: 24px;
+        }
+    }
+</style>
+
+<div class="register-container">
+    <h2 class="register-title">Create Account</h2>
+
+    <EditForm Model="@registerModel" OnValidSubmit="HandleRegister" FormName="registerForm">
+        <DataAnnotationsValidator />
+        
+        <div class="validation-summary">
+            <ValidationSummary />
+        </div>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="error-alert">@errorMessage</div>
+        }
+
+        <div class="form-group">
+            <label for="email" class="form-label">Email Address</label>
+            <InputText id="email" 
+                       @bind-Value="registerModel.Email" 
+                       class="form-input" 
+                       placeholder="you@example.com" />
+            <ValidationMessage For="@(() => registerModel.Email)" class="validation-message" />
+        </div>
+
+        <div class="form-group">
+            <label for="password" class="form-label">Password</label>
+            <InputText id="password" 
+                       @bind-Value="registerModel.Password" 
+                       type="password" 
+                       class="form-input" 
+                       placeholder="Enter a strong password" />
+            <ValidationMessage For="@(() => registerModel.Password)" class="validation-message" />
+        </div>
+
+        <button type="submit" class="btn-submit">Sign Up</button>
+    </EditForm>
+
+    <p class="login-link">
+        Already have an account? <a href="/login">Log in here</a>
+    </p>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    private RegisterModel registerModel { get; set; } = new();
+    
+    private string? errorMessage;
+
+    private async Task HandleRegister()
+    {
+        errorMessage = null;
+
+        try
+        {
+            // Check for duplicate email
+            var existingUser = await Db.Users.FirstOrDefaultAsync(u => u.Email == registerModel.Email);
+            if (existingUser != null)
+            {
+                errorMessage = "A user with this email already exists.";
+                return;
+            }
+
+            // Ensure "Student" role exists
+            var role = await Db.Roles.FirstOrDefaultAsync(r => r.Name == "Student");
+            if (role == null)
+            {
+                role = new Role { Name = "Student" };
+                Db.Roles.Add(role);
+                await Db.SaveChangesAsync();
+            }
+
+            // Hash password
+            var (hash, salt) = HashPassword(registerModel.Password);
+
+            // Create user
+            var user = new User
+            {
+                Email = registerModel.Email,
+                PasswordHash = hash,
+                Salt = salt,
+                RoleId = role.Id,
+                FullName = registerModel.Email.Split('@')[0]
+            };
+
+            Db.Users.Add(user);
+            await Db.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Registration failed: {ex.Message}";
+            return;
+        }
+
+        // Navigate outside try-catch to avoid catching NavigationException
+        Navigation.NavigateTo("/login", forceLoad: true);
+    }
+
+    private static (string Hash, string Salt) HashPassword(string password)
+    {
+        var saltBytes = RandomNumberGenerator.GetBytes(16);
+        var hashBytes = KeyDerivation.Pbkdf2(
+            password: password,
+            salt: saltBytes,
+            prf: KeyDerivationPrf.HMACSHA256,
+            iterationCount: 600_000,
+            numBytesRequested: 32
+        );
+        return (Convert.ToBase64String(hashBytes), Convert.ToBase64String(saltBytes));
+    }
+}

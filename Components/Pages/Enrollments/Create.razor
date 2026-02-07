@@ -1,0 +1,16 @@
+@page "/enrollments/create"
+@using StudentSystem.Models
+@inject NavigationManager Nav
+
+<h3>Add Enrollment</h3>
+
+<EnrollmentForm Enrollment="_enrollment" OnSaved="Save" />
+
+@code {
+    Enrollment _enrollment = new();
+
+    void Save()
+    {
+        Nav.NavigateTo("/enrollments");
+    }
+}

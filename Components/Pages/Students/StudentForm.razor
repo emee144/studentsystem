@@ -1,0 +1,42 @@
+@using StudentSystem.Models
+
+@inject StudentSystem.Data.ApplicationDbContext _context
+@code {
+    [Parameter] public Student Student { get; set; } = new();
+    [Parameter] public EventCallback OnSaved { get; set; }
+
+    void HandleValidSubmit()
+    {
+        if (Student.Id == 0)
+        {
+            _context.Students.Add(Student);
+        }
+        else
+        {
+            _context.Students.Update(Student);
+        }
+        _context.SaveChanges();
+        OnSaved.InvokeAsync();
+    }
+}
+
+<EditForm Model="Student" OnValidSubmit="HandleValidSubmit">
+    <DataAnnotationsValidator />
+
+    <div class="mb-2">
+        <label>Name</label>
+        <InputText class="form-control" @bind-Value="Student.FullName" />
+    </div>
+
+    <div class="mb-2">
+        <label>Email</label>
+        <InputText class="form-control" @bind-Value="Student.Email" />
+    </div>
+
+    <div class="mb-2">
+        <label>Date of Birth</label>
+        <InputDate class="form-control" @bind-Value="Student.DateOfBirth" />
+    </div>
+
+    <button class="btn btn-success">Save</button>
+</EditForm>

@@ -1,0 +1,26 @@
+@page "/courses/edit/{Id:int}"
+@using StudentSystem.Models
+@inject NavigationManager Nav
+@inject StudentSystem.Data.ApplicationDbContext _context
+@using Microsoft.EntityFrameworkCore
+
+<h3>Edit Course</h3>
+
+<CourseForm Course="_course" OnSaved="Save" />
+
+@code {
+    [Parameter] public int Id { get; set; }
+    Course _course = new();
+
+    protected override void OnInitialized()
+    {
+        _course = _context.Courses.Find(Id)!;
+    }
+
+    void Save()
+    {
+        _context.Courses.Update(_course);
+        _context.SaveChanges();
+        Nav.NavigateTo("/courses");
+    }
+}

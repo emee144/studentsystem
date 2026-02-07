@@ -1,0 +1,56 @@
+@page "/courses"
+
+@inject StudentSystem.Data.ApplicationDbContext _context
+@inject NavigationManager Nav
+@using StudentSystem.Models
+
+<h3>Courses</h3>
+<a class="btn btn-primary mb-3" href="/courses/create">Add Course</a>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Course Code</th>
+            <th>Title</th>
+            <th>Credit Unit</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var course in _context.Courses)
+        {
+            <tr>
+                <td>@course.CourseCode</td>
+                <td>@course.CourseTitle</td>
+                <td>@course.CreditUnit</td>
+                <td>
+                    <a class="btn btn-sm btn-warning" href="/courses/edit/@course.Id">Edit</a>
+                    <button class="btn btn-sm btn-danger" @onclick="() => ConfirmDelete(course.Id)">Delete</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    void ConfirmDelete(int id)
+    {
+        if (JS.InvokeAsync<bool>("confirm", "Are you sure you want to delete this course?").Result)
+        {
+            Delete(id);
+        }
+    }
+
+    void Delete(int id)
+    {
+        var course = _context.Courses.Find(id);
+        if (course != null)
+        {
+            _context.Courses.Remove(course);
+            _context.SaveChanges();
+            StateHasChanged(); // Refresh UI
+        }
+    }
+
+    [Inject] IJSRuntime JS { get; set; } = default!;
+}

@@ -1,0 +1,88 @@
+@page "/students/create"
+@rendermode InteractiveServer
+
+@inject NavigationManager Nav
+@using StudentSystem.Models
+
+<style>
+    .create-wrapper {
+        max-width: 800px;
+        margin: 40px auto;
+        padding: 0 20px;
+    }
+
+    .header-section {
+        margin-bottom: 30px;
+    }
+
+    .btn-back {
+        padding: 10px 20px;
+        background: #6c757d;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-bottom: 20px;
+    }
+
+    .btn-back:hover {
+        background: #5a6268;
+        transform: translateX(-4px);
+    }
+
+    .page-title {
+        color: #2c3e50;
+        font-size: 28px;
+        font-weight: 600;
+        margin: 0;
+    }
+
+    .form-container {
+        background: #ffffff;
+        border-radius: 12px;
+        padding: 40px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    @@media (max-width: 768px) {
+        .create-wrapper {
+            margin: 20px auto;
+        }
+
+        .form-container {
+            padding: 24px;
+        }
+
+        .page-title {
+            font-size: 24px;
+        }
+    }
+</style>
+
+<div class="create-wrapper">
+    <div class="header-section">
+        <button class="btn-back" @onclick="GoToDashboard">← Back to Dashboard</button>
+        <h3 class="page-title">Add New Student</h3>
+    </div>
+
+    <div class="form-container">
+        <StudentForm Student="_student" OnSaved="Save" />
+    </div>
+</div>
+
+@code {
+    private Student _student = new();
+
+    private void Save()
+    {
+        Nav.NavigateTo("/students");
+    }
+
+    private void GoToDashboard()
+    {
+        Nav.NavigateTo("/dashboard");
+    }
+}

@@ -1,0 +1,24 @@
+@page "/students/edit/{Id:int}"
+@rendermode InteractiveServer
+@inject StudentSystem.Data.ApplicationDbContext _context
+@inject NavigationManager Nav
+@using StudentSystem.Models
+@code {
+    [Parameter] public int Id { get; set; }
+    Student _student = new();
+
+    protected override void OnInitialized()
+    {
+        _student = _context.Students.Find(Id)!;
+    }
+
+    void Save()
+    {
+        _context.Students.Update(_student);
+        _context.SaveChanges();
+        Nav.NavigateTo("/students");
+    }
+}
+
+<h3>Edit Student</h3>
+<StudentForm Student="_student" OnSaved="Save" />

@@ -1,0 +1,122 @@
+@page "/dashboard"
+@rendermode InteractiveServer
+@using Microsoft.EntityFrameworkCore
+@inject StudentSystem.Data.ApplicationDbContext Db
+@inject NavigationManager Nav
+
+<PageTitle>Dashboard</PageTitle>
+
+<div style="max-width:1200px; margin:0 auto; padding:40px 20px;">
+    <h2 style="color:#2c3e50; font-size:32px; font-weight:600; margin-bottom:40px; text-align:center;">
+        Dashboard
+    </h2>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:24px; margin-bottom:40px;">
+        
+        <!-- Students Card -->
+        <div style="background:#ffffff; border-radius:12px; padding:32px; text-align:center; box-shadow:0 4px 20px rgba(0,0,0,0.08); transition:all 0.3s ease;"
+             onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 8px 30px rgba(0,0,0,0.12)';"
+             onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 20px rgba(0,0,0,0.08)';">
+            <div style="color:#6c757d; font-size:16px; font-weight:500; margin-bottom:16px; text-transform:uppercase; letter-spacing:0.5px;">
+                Students
+            </div>
+            <div style="font-size:48px; font-weight:700; margin-bottom:20px; color:#007bff;">
+                @studentCount
+            </div>
+            <button type="button" 
+                    style="padding:10px 24px; border:2px solid #007bff; border-radius:8px; font-size:15px; font-weight:600; cursor:pointer; transition:all 0.3s ease; background:transparent; color:#007bff;"
+                    @onclick="GoToStudents"
+                    onmouseover="this.style.background='#007bff'; this.style.color='white';"
+                    onmouseout="this.style.background='transparent'; this.style.color='#007bff';">
+                View Students
+            </button>
+        </div>
+
+        <!-- Courses Card -->
+        <div style="background:#ffffff; border-radius:12px; padding:32px; text-align:center; box-shadow:0 4px 20px rgba(0,0,0,0.08); transition:all 0.3s ease;"
+             onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 8px 30px rgba(0,0,0,0.12)';"
+             onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 20px rgba(0,0,0,0.08)';">
+            <div style="color:#6c757d; font-size:16px; font-weight:500; margin-bottom:16px; text-transform:uppercase; letter-spacing:0.5px;">
+                Courses
+            </div>
+            <div style="font-size:48px; font-weight:700; margin-bottom:20px; color:#28a745;">
+                @courseCount
+            </div>
+            <button type="button" 
+                    style="padding:10px 24px; border:2px solid #28a745; border-radius:8px; font-size:15px; font-weight:600; cursor:pointer; transition:all 0.3s ease; background:transparent; color:#28a745;"
+                    @onclick="GoToCourses"
+                    onmouseover="this.style.background='#28a745'; this.style.color='white';"
+                    onmouseout="this.style.background='transparent'; this.style.color='#28a745';">
+                View Courses
+            </button>
+        </div>
+
+        <!-- Enrollments Card -->
+        <div style="background:#ffffff; border-radius:12px; padding:32px; text-align:center; box-shadow:0 4px 20px rgba(0,0,0,0.08); transition:all 0.3s ease;"
+             onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 8px 30px rgba(0,0,0,0.12)';"
+             onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 20px rgba(0,0,0,0.08)';">
+            <div style="color:#6c757d; font-size:16px; font-weight:500; margin-bottom:16px; text-transform:uppercase; letter-spacing:0.5px;">
+                Enrollments
+            </div>
+            <div style="font-size:48px; font-weight:700; margin-bottom:20px; color:#ffc107;">
+                @enrollmentCount
+            </div>
+            <button type="button" 
+                    style="padding:10px 24px; border:2px solid #ffc107; border-radius:8px; font-size:15px; font-weight:600; cursor:pointer; transition:all 0.3s ease; background:transparent; color:#856404;"
+                    @onclick="GoToEnrollments"
+                    onmouseover="this.style.background='#ffc107'; this.style.color='#212529';"
+                    onmouseout="this.style.background='transparent'; this.style.color='#856404';">
+                View Enrollments
+            </button>
+        </div>
+    </div>
+
+    <div style="height:1px; background:linear-gradient(to right, transparent, #e0e0e0, transparent); margin:40px 0;"></div>
+
+    <div style="display:flex; gap:16px; flex-wrap:wrap;">
+        <button type="button" 
+                style="padding:14px 28px; border:none; border-radius:8px; font-size:15px; font-weight:600; cursor:pointer; transition:all 0.3s ease; color:white; box-shadow:0 4px 12px rgba(0,0,0,0.15); background:linear-gradient(135deg, #007bff 0%, #0056b3 100%);"
+                @onclick="CreateStudent"
+                onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(0,0,0,0.2)';"
+                onmousedown="this.style.transform='translateY(0)';">
+            + Add Student
+        </button>
+
+        <button type="button" 
+                style="padding:14px 28px; border:none; border-radius:8px; font-size:15px; font-weight:600; cursor:pointer; transition:all 0.3s ease; color:white; box-shadow:0 4px 12px rgba(0,0,0,0.15); background:linear-gradient(135deg, #28a745 0%, #20c997 100%);"
+                @onclick="CreateCourse"
+                onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(0,0,0,0.2)';"
+                onmousedown="this.style.transform='translateY(0)';">
+            + Add Course
+        </button>
+
+        <button type="button" 
+                style="padding:14px 28px; border:none; border-radius:8px; font-size:15px; font-weight:600; cursor:pointer; transition:all 0.3s ease; color:#212529; box-shadow:0 4px 12px rgba(0,0,0,0.15); background:linear-gradient(135deg, #ffc107 0%, #ff9800 100%);"
+                @onclick="CreateEnrollment"
+                onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(0,0,0,0.2)';"
+                onmousedown="this.style.transform='translateY(0)';">
+            + Enroll Student
+        </button>
+    </div>
+</div>
+
+@code {
+    private int studentCount;
+    private int courseCount;
+    private int enrollmentCount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        studentCount = await Db.Students.CountAsync();
+        courseCount = await Db.Courses.CountAsync();
+        enrollmentCount = await Db.Enrollments.CountAsync();
+    }
+
+    private void GoToStudents() => Nav.NavigateTo("/students");
+    private void GoToCourses() => Nav.NavigateTo("/courses");
+    private void GoToEnrollments() => Nav.NavigateTo("/enrollments");
+
+    private void CreateStudent() => Nav.NavigateTo("/students/create");
+    private void CreateCourse() => Nav.NavigateTo("/courses/create");
+    private void CreateEnrollment() => Nav.NavigateTo("/enrollments/create");
+}

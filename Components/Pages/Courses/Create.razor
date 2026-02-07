@@ -1,0 +1,16 @@
+@page "/courses/create"
+@using StudentSystem.Models
+@inject NavigationManager Nav
+
+<h3>Add Course</h3>
+
+<CourseForm Course="_course" OnSaved="Save" />
+
+@code {
+    Course _course = new();
+
+    void Save()
+    {
+        Nav.NavigateTo("/courses");
+    }
+}

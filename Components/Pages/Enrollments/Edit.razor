@@ -1,0 +1,30 @@
+@page "/enrollments/edit/{Id:int}"
+@using StudentSystem.Models
+@inject NavigationManager Nav
+@inject StudentSystem.Data.ApplicationDbContext _context
+@using Microsoft.EntityFrameworkCore
+
+<h3>Edit Enrollment</h3>
+
+<EnrollmentForm Enrollment="_enrollment" OnSaved="Save" />
+
+@code {
+    [Parameter] public int Id { get; set; }
+    Enrollment _enrollment = new();
+
+    protected override void OnInitialized()
+    {
+        // Load the enrollment with Student and Course for dropdowns
+        _enrollment = _context.Enrollments
+                              .Include(e => e.Student)
+                              .Include(e => e.Course)
+                              .FirstOrDefault(e => e.Id == Id)!;
+    }
+
+    void Save()
+    {
+        _context.Enrollments.Update(_enrollment);
+        _context.SaveChanges();
+        Nav.NavigateTo("/enrollments");
+    }
+}

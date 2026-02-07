@@ -1,0 +1,254 @@
+@page "/login"
+@rendermode InteractiveServer
+
+@using StudentSystem.Models
+@using StudentSystem.Data
+@using Microsoft.EntityFrameworkCore
+@using System.Security.Cryptography
+@using Microsoft.AspNetCore.Cryptography.KeyDerivation
+
+@inject ApplicationDbContext Db
+@inject NavigationManager Navigation
+
+<style>
+    .login-container {
+        max-width: 450px;
+        margin: 80px auto;
+        padding: 40px;
+        background: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .login-title {
+        text-align: center;
+        margin-bottom: 35px;
+        color: #2c3e50;
+        font-size: 28px;
+        font-weight: 600;
+    }
+
+    .form-group {
+        margin-bottom: 24px;
+    }
+
+    .form-label {
+        display: block;
+        margin-bottom: 8px;
+        color: #34495e;
+        font-weight: 500;
+        font-size: 14px;
+    }
+
+    .form-input {
+        width: 100%;
+        padding: 12px 16px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 15px;
+        transition: all 0.3s ease;
+        box-sizing: border-box;
+    }
+
+    .form-input:focus {
+        outline: none;
+        border-color: #28a745;
+        box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.1);
+    }
+
+    .error-alert {
+        padding: 12px 16px;
+        background-color: #fee;
+        border: 1px solid #fcc;
+        border-radius: 8px;
+        color: #c33;
+        margin-bottom: 20px;
+        font-size: 14px;
+    }
+
+    .validation-message {
+        color: #dc3545;
+        font-size: 13px;
+        margin-top: 6px;
+        display: block;
+    }
+
+    .validation-summary {
+        padding: 12px 16px;
+        background-color: #fee;
+        border: 1px solid #fcc;
+        border-radius: 8px;
+        color: #c33;
+        margin-bottom: 20px;
+        font-size: 14px;
+    }
+
+    .btn-submit {
+        width: 100%;
+        padding: 14px;
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+    }
+
+    .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(40, 167, 69, 0.4);
+    }
+
+    .btn-submit:active {
+        transform: translateY(0);
+    }
+
+    .signup-link {
+        text-align: center;
+        margin-top: 24px;
+        color: #6c757d;
+        font-size: 14px;
+    }
+
+    .signup-link a {
+        color: #28a745;
+        text-decoration: none;
+        font-weight: 600;
+        transition: color 0.3s ease;
+    }
+
+    .signup-link a:hover {
+        color: #20c997;
+        text-decoration: underline;
+    }
+
+    @@media (max-width: 576px) {
+        .login-container {
+            margin: 40px 20px;
+            padding: 30px 24px;
+        }
+
+        .login-title {
+            font-size: 24px;
+        }
+    }
+</style>
+
+<div class="login-container">
+    <h2 class="login-title">Welcome Back</h2>
+
+    <EditForm Model="@loginModel" OnValidSubmit="HandleLogin" FormName="loginForm">
+        <DataAnnotationsValidator />
+        
+        <div class="validation-summary">
+            <ValidationSummary />
+        </div>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="error-alert">@errorMessage</div>
+        }
+
+        <div class="form-group">
+            <label for="email" class="form-label">Email Address</label>
+            <InputText id="email" 
+                       @bind-Value="loginModel.Email" 
+                       class="form-input" 
+                       placeholder="you@example.com" />
+            <ValidationMessage For="@(() => loginModel.Email)" class="validation-message" />
+        </div>
+
+        <div class="form-group">
+            <label for="password" class="form-label">Password</label>
+            <InputText id="password" 
+                       @bind-Value="loginModel.Password" 
+                       type="password" 
+                       class="form-input" 
+                       placeholder="Enter your password" />
+            <ValidationMessage For="@(() => loginModel.Password)" class="validation-message" />
+        </div>
+
+        <button type="submit" class="btn-submit">Log In</button>
+    </EditForm>
+
+    <p class="signup-link">
+        Don't have an account? <a href="/register">Sign up here</a>
+    </p>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    private LoginModel loginModel { get; set; } = new();
+    
+    private string? errorMessage;
+
+    private async Task HandleLogin()
+    {
+        errorMessage = null;
+
+        try
+        {
+           
+            var user = await Db.Users.FirstOrDefaultAsync(u => u.Email == loginModel.Email);
+
+            if (user == null)
+            {
+                errorMessage = "Invalid email or password.";
+                return;
+            }
+
+            if (string.IsNullOrEmpty(user.Salt) || string.IsNullOrEmpty(user.PasswordHash))
+            {
+                errorMessage = "Invalid account configuration.";
+                return;
+            }
+
+            // Decode salt
+            byte[] saltBytes;
+            try
+            {
+                saltBytes = Convert.FromBase64String(user.Salt);
+            }
+            catch
+            {
+                errorMessage = "Invalid account configuration.";
+                return;
+            }
+
+            byte[] computedHashBytes = KeyDerivation.Pbkdf2(
+                password: loginModel.Password,
+                salt: saltBytes,
+                prf: KeyDerivationPrf.HMACSHA256,
+                iterationCount: 600_000,
+                numBytesRequested: 32
+            );
+
+            byte[] storedHashBytes;
+            try
+            {
+                storedHashBytes = Convert.FromBase64String(user.PasswordHash);
+            }
+            catch
+            {
+                errorMessage = "Invalid account configuration.";
+                return;
+            }
+
+            if (!CryptographicOperations.FixedTimeEquals(computedHashBytes, storedHashBytes))
+            {
+                errorMessage = "Invalid email or password.";
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Login failed: {ex.Message}";
+            return;
+        }
+
+        Navigation.NavigateTo("/dashboard", forceLoad: true);
+    }
+}

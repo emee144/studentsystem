@@ -1,0 +1,65 @@
+@using StudentSystem.Models
+
+@inject StudentSystem.Data.ApplicationDbContext _context
+
+<EditForm Model="Enrollment" OnValidSubmit="HandleValidSubmit">
+    <DataAnnotationsValidator />
+
+    <div class="mb-2">
+        <label>Student</label>
+        <InputSelect class="form-control" @bind-Value="Enrollment.StudentId">
+            <option value="">-- Select Student --</option>
+            @foreach (var student in Students)
+            {
+                <option value="@student.Id">@student.FullName</option>
+            }
+        </InputSelect>
+    </div>
+
+    <div class="mb-2">
+        <label>Course</label>
+        <InputSelect class="form-control" @bind-Value="Enrollment.CourseId">
+            <option value="">-- Select Course --</option>
+            @foreach (var course in Courses)
+            {
+                <option value="@course.Id">@course.CourseTitle</option>
+            }
+        </InputSelect>
+    </div>
+
+    <div class="mb-2">
+        <label>Enrolled At</label>
+        <InputDate class="form-control" @bind-Value="Enrollment.EnrolledAt" />
+    </div>
+
+    <button class="btn btn-success">Save</button>
+</EditForm>
+
+@code {
+    [Parameter] public Enrollment Enrollment { get; set; } = new();
+    [Parameter] public EventCallback OnSaved { get; set; }
+
+    private List<Student> Students = new();
+    private List<Course> Courses = new();
+
+    protected override void OnInitialized()
+    {
+        // Load students and courses for dropdowns
+        Students = _context.Students.ToList();
+        Courses = _context.Courses.ToList();
+    }
+
+    private void HandleValidSubmit()
+    {
+        if (Enrollment.Id == 0)
+        {
+            _context.Enrollments.Add(Enrollment);
+        }
+        else
+        {
+            _context.Enrollments.Update(Enrollment);
+        }
+        _context.SaveChanges();
+        OnSaved.InvokeAsync();
+    }
+}
